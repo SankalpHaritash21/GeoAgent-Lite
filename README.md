@@ -193,11 +193,7 @@ data/                   # downloaded scene (not committed)
 Python · rasterio · NumPy · Matplotlib · pystac-client · Microsoft Planetary Computer ·
 Ollama · qwen3.5:4b
 
-## License
 
-MIT (see `LICENSE`).
 
----
-
-*Built as a learning project with AI assistance (Claude). All code was run, and all results
+*Built as a learning project. All code was run, and all results
 were checked, by the author.*
