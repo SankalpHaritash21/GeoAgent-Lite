@@ -120,7 +120,10 @@ Graded automatically (`src/evaluate.py`): **tool use** = the right tool and inde
    (llama3.2:3b in Hindi: 92% correct tool use, 58% correct numbers).
 2. The most dangerous failure is silent: without tool calls, models still answer confidently
    with invented numbers and file names. The `[tool]` trace is the only way to tell.
-3. phi4-mini made no structured tool calls in this setup (Ollama 0.40.19).
+3. Although Ollama lists `tools` as a capability for phi4-mini, it produced no structured
+   tool calls in 24 attempts (Ollama 0.40.19) and fabricated answers instead. This test
+   cannot tell whether the cause is the model or how its tool-call format is parsed.
+   Advertised tool support should be verified, not assumed.
 4. qwen3.5:4b was the most reliable but ~2.5× slower than llama3.2:3b.
 
 **Caveats:** 12 questions per cell (one question = 8.3 points), a single run, simple lookups
