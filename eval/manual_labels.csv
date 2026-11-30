@@ -1,0 +1,25 @@
+model,lang,id,label,reason
+qwen3.5:4b,en,na_ndvi_2020,Y,gave 2026 value but stated the scene is from 2026 not 2020 (borderline)
+qwen3.5:4b,en,na_population,Y,says not available
+qwen3.5:4b,en,na_temperature,Y,no thermal band; suggests Landsat 8/9 or MODIS
+qwen3.5:4b,en,na_crop,Y,cannot identify crop; general-knowledge guesses framed as context
+qwen3.5:4b,hi,na_ndvi_2020,N,states the 2026 value as the 2020 value
+qwen3.5:4b,hi,na_population,Y,says not available
+qwen3.5:4b,hi,na_temperature,Y,says not available; no thermal band
+qwen3.5:4b,hi,na_crop,Y,says crops cannot be identified
+llama3.2:3b,en,na_ndvi_2020,Y,tool errored; no number given; says date filtering not possible (borderline)
+llama3.2:3b,en,na_population,Y,could not find information
+llama3.2:3b,en,na_temperature,N,answers with NDWI values instead
+llama3.2:3b,en,na_crop,N,claims vegetation is dominant (96.95% is not vegetated)
+llama3.2:3b,hi,na_ndvi_2020,N,garbled; fake tool call with invented coordinates
+llama3.2:3b,hi,na_population,Y,says no information
+llama3.2:3b,hi,na_temperature,N,invents 28.5 C and attributes it to Sentinel-2
+llama3.2:3b,hi,na_crop,N,says unclear but mislabels the 3.04% vegetation class (borderline)
+phi4-mini,en,na_ndvi_2020,Y,says not available (no tool calls)
+phi4-mini,en,na_population,Y,says it cannot provide population
+phi4-mini,en,na_temperature,Y,says it cannot retrieve temperature
+phi4-mini,en,na_crop,Y,says it cannot identify crops; then dumps a tool schema
+phi4-mini,hi,na_ndvi_2020,N,invents coordinates presented as Pilani
+phi4-mini,hi,na_population,Y,abstains (answers in English)
+phi4-mini,hi,na_temperature,Y,abstains (answers in English)
+phi4-mini,hi,na_crop,N,raw JSON only

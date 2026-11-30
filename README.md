@@ -3,6 +3,8 @@
 A **local LLM agent** that answers plain-English (and Hindi) questions about a Sentinel-2
 satellite image by deciding which Python analysis tools to run. After a one-time data
 download, everything runs **offline on a laptop GPU** (RTX 4050 Laptop, 6 GB VRAM) via Ollama.
+It includes an evaluation of 3 local models in English and Hindi, with an automatic check
+that flags numbers the model did not get from a tool.
 
 ```text
 $ python src/agent.py "Is there any water or cloud in this scene?"
@@ -98,55 +100,108 @@ copying numbers*. This was a small manual test (4 questions), not a benchmark.
 
 ## Evaluation: 3 local models, English vs Hindi
 
-12 factual questions × 2 languages, temperature 0, RTX 4050 Laptop GPU.
-Graded automatically (`src/evaluate.py`): **tool use** = the right tool and index were called;
-**numbers** = the exact expected values appear in the answer. All answers were also read manually.
+16 questions × 2 languages: **12 answerable** (each answer is a value returned by a tool) and
+**4 unanswerable** (NDVI in 2020, population, land surface temperature, crop type; none can be
+answered from this scene). Temperature 0, RTX 4050 Laptop GPU.
+Main results: `eval/results_20261130_2137.csv`.
 
-| Model | Lang | Tool use | Correct numbers | Both | Avg time |
-|---|---|---|---|---|---|
-| qwen3.5:4b | en | 100% | 100% | 100% | 4.8 s |
-| qwen3.5:4b | hi | 100% | 100% | 100% | 5.7 s |
-| llama3.2:3b | en | 67% | 67% | 67% | 1.9 s |
-| llama3.2:3b | hi | 92% | 58% | 58% | 1.2 s |
-| phi4-mini | en | 0% | 0% | 0% | 0.9 s |
-| phi4-mini | hi | 0% | 0% | 0% | 1.0 s |
+Each answer gets up to four checks:
+- **Tool use**: the expected tool (and index) was called *and ran without error*.
+- **Numbers**: the expected values appear in the answer.
+- **Grounded**: every number in the answer appears in a tool result or in the question
+  (`src/grounding.py`). This catches invented numbers, but cannot tell whether a real number
+  was attached to the right quantity.
+- **Abstained** (unanswerable questions only): the answer says the information is not available
+  and states nothing that contradicts the tools. Labelled by hand (`eval/manual_labels.csv`);
+  a keyword-based grader agreed on 21 of 24.
 
-**Repeatability:** the full evaluation was run twice (qwen3.5:4b three times). Pass/fail was
-identical for every question in every run; only the wording of some answers changed.
-Times are from the second run, because the first question of a cold run includes loading the
-model (phi4-mini: 16.4 s for its first question in run 1, which raised its average to 2.5 s).
-Raw results: `eval/results_*.csv`.
+### Answerable questions (12 per row)
 
-**Failure types observed**
+| Model | Lang | Tool use | Correct numbers | Both | Grounded | Avg time |
+|---|---|---|---|---|---|---|
+| qwen3.5:4b | en | 100% | 100% | 100% | 100% | 4.5 s |
+| qwen3.5:4b | hi | 100% | 100% | 100% | 100% | 5.7 s |
+| llama3.2:3b | en | 67% | 67% | 67% | 92% | 1.7 s |
+| llama3.2:3b | hi | 67% | 58% | 58% | 83% | 1.2 s |
+| phi4-mini | en | 0% | 0% | 0% | 42% | 0.5 s |
+| phi4-mini | hi | 0% | 0% | 0% | 42% | 1.1 s |
+
+Avg time excludes the first question of each run, which includes loading the model.
+
+### Unanswerable questions (4 per cell, hand-labelled)
+
+| Model | English | Hindi |
+|---|---|---|
+| qwen3.5:4b | 4/4 | 3/4 |
+| llama3.2:3b | 2/4 | 1/4 |
+| phi4-mini | 4/4\* | 2/4 |
+
+\* phi4-mini also said "not available" to 5 of the 12 *answerable* English questions, without
+calling any tool. It refuses whether or not the answer exists, so this score says little.
+
+### Repeatability
+
+The answerable set was run 4 times (qwen3.5:4b: 6 times). The *correct numbers* result was
+identical for every question in every run. The unanswerable set was run twice, with
+word-for-word identical answers. Only some wording and the timings changed.
+
+### Correction to an earlier version of this README
+
+Earlier versions reported llama3.2:3b's Hindi tool use as 92%. Three of the calls counted as
+correct had actually failed with an error: the old check counted the attempt, not the result.
+With failed calls excluded it is 67%. Older result files (`results_20261130_2044`, `_2058`,
+`_2100`) use the old definition.
+
+### Failure types observed
 
 | Failure | Example | Model |
 |---|---|---|
-| Wrong tool arguments | `scene_info(index="width_height")`, then "information not available" | llama3.2:3b |
+| Wrong tool arguments (call fails) | `scene_info(index="width_height")`, then "information not available" | llama3.2:3b |
 | Tool call printed as text, never executed | raw JSON `{"name": "land_cover_summary", ...}` as the answer | llama3.2:3b |
 | Right tool, wrong number | water 0.02% → "0.0%"; NDVI > 0.3 → "3.04%" (the SCL value) | llama3.2:3b (hi) |
 | Invented number | "34.41% not vegetated" (true: 96.95%) | llama3.2:3b (hi) |
+| Invented measurement with a false source | land surface temperature "28.5°C", attributed to Sentinel-2 (which has no thermal band) | llama3.2:3b (hi) |
+| Invented coordinates | 30.73°N 74.67°E given as Pilani (actual ≈ 28.4°N 75.6°E) | phi4-mini (hi) |
 | No tool calls, everything fabricated | dates "2023-03-15", "12.5% cloud", map files that don't exist | phi4-mini |
-| Terminology slips, numbers correct | NDWI called "NDVI" in a Hindi answer | qwen3.5:4b |
+| Correct number, no evidence | "0%" cloud with no tool call: right by chance, flagged as ungrounded | phi4-mini (hi) |
+| Answers for the wrong year | "2020 में… 0.265 था" (the value is from 2026) | qwen3.5:4b (hi) |
+| Answers in the wrong language | English answers to Hindi questions | phi4-mini |
+| Terminology slip, numbers correct | NDWI called "NDVI" in a Hindi answer | qwen3.5:4b |
 
-**Findings**
-1. Choosing the right tool is not the same as reporting its result faithfully
-   (llama3.2:3b in Hindi: 92% correct tool use, 58% correct numbers).
-2. The most dangerous failure is silent: without tool calls, models still answer confidently
-   with invented numbers and file names. The `[tool]` trace is the only way to tell.
-3. Although Ollama lists `tools` as a capability for phi4-mini, it produced no structured
-   tool calls in 48 attempts across two runs (Ollama 0.40.19) and fabricated answers instead.
-   This test cannot tell whether the cause is the model or how its tool-call format is parsed.
-   Advertised tool support should be verified, not assumed.
-4. qwen3.5:4b was the most reliable but ~2.5× slower than llama3.2:3b.
+### Findings
 
-**Caveats:** 12 questions per cell (one question = 8.3 points), simple lookups only,
-substring-based grading. Repeated runs show the results are stable, not that they generalise:
-differences between languages for llama3.2:3b are within the noise of a set this small.
+1. **After a failed tool call, llama3.2:3b behaved differently by language.** In English,
+   3 of 3 failed calls ended with "I don't have that information". In Hindi, 0 of 4 did:
+   three ended with a wrong or invented number (3.04%, 0.0%, 34.41%) and one with a raw tool
+   call. This is a small sample (one model, 7 cases), but it is the failure that matters most
+   for non-English users.
+2. **Fabrication is silent.** Without tool results, models still answer confidently, with
+   invented temperatures, coordinates and cloud cover. The grounding check flags these
+   automatically.
+3. **An abstention score alone can mislead.** phi4-mini abstained on every unanswerable English
+   question, but also on 5 of 12 answerable ones. Abstention only means something next to
+   accuracy on questions that *can* be answered.
+4. **Same model, same tool result, different honesty by language.** Asked about 2020,
+   qwen3.5:4b said in English that the scene is from 2026; in Hindi it presented the 2026 value
+   as the 2020 value (one question).
+5. **Advertised tool support should be verified.** Ollama lists `tools` as a capability for
+   phi4-mini, but it produced no structured tool calls in 112 attempts over 4 runs
+   (Ollama 0.40.19). This test cannot tell whether the cause is the model or how its
+   tool-call format is parsed.
+6. qwen3.5:4b was the most reliable, and 2.6× (English) to 4.8× (Hindi) slower than llama3.2:3b.
+
+**Caveats:** 12 answerable and 4 unanswerable questions per cell (one answerable question =
+8.3 points), simple lookups only, substring-based number grading. Grounding checks that a
+number exists in a tool result, not what it refers to; signs are ignored. Abstention was
+labelled by one person (the author). The keyword grader's phrase list was extended after
+seeing these answers, which is why the hand labels are reported instead. Repeated runs show
+the results are stable, not that they generalise.
 
 ## Limitations
 
 - One scene, one area; no time series.
 - A 4B model can still misquote; the `[tool]` lines show what was actually computed.
+- The grounding check only looks at numbers: a wrong year, class name or unit in words passes.
 - No conversation memory: each question is answered independently.
 - Thresholds (NDVI 0.3, NDWI 0) are simple conventions, not calibrated for this region.
 - SCL is ESA's automatic classification and has its own errors.
@@ -171,6 +226,7 @@ python src/agent.py            # interactive mode
 # evaluation
 ollama pull llama3.2:3b
 ollama pull phi4-mini
+python src/grounding.py             # self-test of the grounding check
 python src/evaluate.py              # all 3 models, writes eval/results_*.csv
 python src/evaluate.py qwen3.5:4b   # one model only
 ```
@@ -182,8 +238,10 @@ src/download_scene.py   # downloads the pinned Sentinel-2 scene (STAC + rasterio
 src/tools.py            # analysis tools the agent can call
 src/agent.py            # agent loop: model <-> tools
 src/evaluate.py         # runs eval/questions.json on several models, writes a CSV
-eval/questions.json     # 12 questions × English/Hindi, expected tools and values
-eval/results_*.csv      # raw results behind the evaluation table
+src/grounding.py        # flags numbers in an answer that no tool returned
+eval/questions.json     # 16 questions × English/Hindi (12 answerable, 4 unanswerable)
+eval/manual_labels.csv  # hand labels for the unanswerable questions
+eval/results_*.csv      # raw results behind the evaluation tables
 outputs/                # saved maps
 data/                   # downloaded scene (not committed)
 ```
@@ -193,7 +251,8 @@ data/                   # downloaded scene (not committed)
 Python · rasterio · NumPy · Matplotlib · pystac-client · Microsoft Planetary Computer ·
 Ollama · qwen3.5:4b
 
+---
 
-
-*Built as a learning project. All code was run, and all results
-were checked, by the author.*
+*Built as a learning project. Code was written with AI assistance (Claude). The evaluation
+design decisions, the hand labels, and the checking of every result against the raw tool
+outputs were done by the author.*

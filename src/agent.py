@@ -23,9 +23,10 @@ SYSTEM = (
 )
 
 
-def ask(question, model=MODEL, verbose=True, temperature=None):
+def ask(question, model=MODEL, verbose=True, temperature=None, trace=None):
     """Run the agent loop for one question.
-    Returns (final_answer, calls), where calls looks like ['scene_info', 'compute_index:ndvi']."""
+    Returns (final_answer, calls), where calls looks like ['scene_info', 'compute_index:ndvi'].
+    If `trace` is a list, every tool result (dict) is appended to it."""
     messages = [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": question},
@@ -45,7 +46,7 @@ def ask(question, model=MODEL, verbose=True, temperature=None):
         for call in msg.tool_calls:
             name = call.function.name
             args = call.function.arguments or {}
-            calls.append(f"{name}:{str(args['index']).lower()}" if "index" in args else name)
+            label = f"{name}:{str(args['index']).lower()}" if "index" in args else name
             if verbose:
                 print(f"  [tool] {name}({args})")
             func = TOOLS.get(name)
@@ -53,6 +54,9 @@ def ask(question, model=MODEL, verbose=True, temperature=None):
                 result = func(**args) if func else {"error": f"Unknown tool '{name}'"}
             except Exception as e:
                 result = {"error": str(e)}
+            calls.append(label + ("!error" if "error" in result else ""))
+            if trace is not None:
+                trace.append(result)
             messages.append({"role": "tool", "content": json.dumps(result), "tool_name": name})
 
     return "Stopped: too many tool steps without a final answer.", calls
