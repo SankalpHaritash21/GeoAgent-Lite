@@ -89,6 +89,44 @@ I checked every answer against the raw tool outputs. The first version had two e
 **Lesson:** small models are good at *choosing* tools and unreliable at *arithmetic and
 copying numbers*. This was a small manual test (4 questions), not a benchmark.
 
+## Evaluation: 3 local models, English vs Hindi
+
+12 factual questions × 2 languages, temperature 0, one run each, RTX 4050 Laptop GPU.
+Graded automatically (`src/evaluate.py`): **tool use** = the right tool and index were called;
+**numbers** = the exact expected values appear in the answer. All 72 answers were then read manually.
+
+| Model | Lang | Tool use | Correct numbers | Both | Avg time |
+|---|---|---|---|---|---|
+| qwen3.5:4b | en | 100% | 100% | 100% | 4.9 s |
+| qwen3.5:4b | hi | 100% | 100% | 100% | 5.7 s |
+| llama3.2:3b | en | 67% | 67% | 67% | 1.9 s |
+| llama3.2:3b | hi | 92% | 58% | 58% | 1.2 s |
+| phi4-mini | en | 0% | 0% | 0% | 2.5 s |
+| phi4-mini | hi | 0% | 0% | 0% | 1.1 s |
+
+**Failure types observed**
+
+| Failure | Example | Model |
+|---|---|---|
+| Wrong tool arguments | `scene_info(index="width_height")`, then "information not available" | llama3.2:3b |
+| Tool call printed as text, never executed | raw JSON `{"name": "land_cover_summary", ...}` as the answer | llama3.2:3b |
+| Right tool, wrong number | water 0.02% → "0.0%"; NDVI > 0.3 → "3.04%" (the SCL value) | llama3.2:3b (hi) |
+| Invented number | "34.41% not vegetated" (true: 96.95%) | llama3.2:3b (hi) |
+| No tool calls, everything fabricated | dates "2023-03-15", "12.5% cloud", map files that don't exist | phi4-mini |
+| Terminology slips, numbers correct | NDWI called "NDVI" in a Hindi answer | qwen3.5:4b |
+
+**Findings**
+1. Choosing the right tool is not the same as reporting its result faithfully
+   (llama3.2:3b in Hindi: 92% correct tool use, 58% correct numbers).
+2. The most dangerous failure is silent: without tool calls, models still answer confidently
+   with invented numbers and file names. The `[tool]` trace is the only way to tell.
+3. phi4-mini made no structured tool calls in this setup (Ollama 0.40.19).
+4. qwen3.5:4b was the most reliable but ~2.5× slower than llama3.2:3b.
+
+**Caveats:** 12 questions per cell (one question = 8.3 points), a single run, simple lookups
+only, substring-based grading. Differences between languages for llama3.2:3b are within
+the noise of a set this small.
+
 ## Limitations
 
 - One scene, one area; no time series.
