@@ -16,14 +16,17 @@ DATES = "2026-10-01/2026-11-30"          # post-monsoon: usually clear skies in 
 MAX_CLOUD = 10                           # percent
 BANDS = ["B03", "B04", "B08", "SCL"]     # green, red, near-infrared, scene classification
 OUT_DIR = Path("data")
+SCENE_ID = "S2C_MSIL2A_20261003T053651_R005_T43REM_20261003T101308"  # set to None to search again
 
 
 def find_best_item():
-    """Search the catalog and return the least-cloudy matching scene."""
+    """Return the pinned scene if SCENE_ID is set; otherwise the least-cloudy match."""
     catalog = pystac_client.Client.open(
         "https://planetarycomputer.microsoft.com/api/stac/v1",
         modifier=planetary_computer.sign_inplace,
     )
+    if SCENE_ID:
+        return catalog.get_collection("sentinel-2-l2a").get_item(SCENE_ID)
     search = catalog.search(
         collections=["sentinel-2-l2a"],
         bbox=BBOX,

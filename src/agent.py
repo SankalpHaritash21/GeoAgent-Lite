@@ -7,7 +7,7 @@ import ollama
 
 from tools import compute_index, land_cover_summary, scene_info
 
-MODEL = "qwen3.5:4b"              # change to "qwen3:4b" if that's what you pulled
+MODEL = "qwen3.5:4b"
 TOOLS = {f.__name__: f for f in (scene_info, land_cover_summary, compute_index)}
 MAX_STEPS = 5
 

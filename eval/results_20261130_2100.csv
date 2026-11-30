@@ -1,0 +1,25 @@
+﻿model,lang,id,tools_ok,numbers_ok,no_tool_call,seconds,calls,error,answer
+qwen3.5:4b,en,date,True,True,False,8.8,scene_info,,The date of this image is **2026-10-03**.
+qwen3.5:4b,en,area,True,True,False,3.3,scene_info,,The area of the Sentinel-2 scene is **109.6 km²**.
+qwen3.5:4b,en,size_km,True,True,False,3.5,scene_info,,The area has a width of **9.8 km** and a height of **11.1 km**.
+qwen3.5:4b,en,ndvi_median,True,True,False,4.7,compute_index:ndvi,,The median NDVI is **0.265**.   A colour map has been saved to `outputs\ndvi.png`.
+qwen3.5:4b,en,ndvi_mean,True,True,False,3.5,compute_index:ndvi,,The mean NDVI is **0.282**. The NDVI map has been saved to `outputs\\ndvi.png`.
+qwen3.5:4b,en,ndvi_pct,True,True,False,3.9,compute_index:ndvi,,36.26% of pixels have NDVI above 0.3.
+qwen3.5:4b,en,ndwi_median,True,True,False,4.4,compute_index:ndwi,,The median NDWI is **-0.397**. A colour map has been saved to `outputs\\ndwi.png`.
+qwen3.5:4b,en,water_pct,True,True,False,4.7,compute_index:ndwi,,"According to NDWI, **0.02%** of the area is water (pixels above the threshold of 0.0). The NDWI map has been saved as `outputs\\ndwi.png`."
+qwen3.5:4b,en,cloud,True,True,False,5.2,land_cover_summary scene_info,,This Sentinel-2 scene has **0%** cloud cover according to both the Scene Classification Layer and the catalog metadata.
+qwen3.5:4b,en,scl_veg,True,True,False,3.7,land_cover_summary,,"According to Sentinel-2's Scene Classification Layer, **3.04%** of the area is classified as vegetation (dense vegetation only)."
+qwen3.5:4b,en,scl_bare,True,True,False,3.9,land_cover_summary,,"According to the Sentinel-2 Scene Classification Layer, **96.95%** of the area is classified as not vegetated."
+qwen3.5:4b,en,compare,True,True,False,8.5,land_cover_summary compute_index:ndvi,,NDVI > 0.3 has more vegetation at **36.26%** compared to the SCL vegetation class at **3.04%**. The NDVI map has been saved as `outputs\ndvi.png`.
+qwen3.5:4b,hi,date,True,True,False,2.7,scene_info,,इस तस्वीर की तारीख 2026-10-03 है।
+qwen3.5:4b,hi,area,True,True,False,3.8,scene_info,,इस क्षेत्र का क्षेत्रफल **109.6 वर्ग किलोमीटर** है।
+qwen3.5:4b,hi,size_km,True,True,False,4.3,scene_info,,इस Sentinel-2 क्षेत्र की चौड़ाई **9.8 किलोमीटर** और ऊँचाई **11.1 किलोमीटर** है।
+qwen3.5:4b,hi,ndvi_median,True,True,False,4.2,compute_index:ndvi,,NDVI का माध्यिका (median) मान **0.265** है।  सहेजा गया मॉप फाइल: `outputs\\ndvi.png`
+qwen3.5:4b,hi,ndvi_mean,True,True,False,3.9,compute_index:ndvi,,NDVI का औसत (mean) मान **0.282** है।  NDVI मॉप फाइल: `outputs\\ndvi.png`
+qwen3.5:4b,hi,ndvi_pct,True,True,False,8.0,compute_index:ndvi,,NDVI 0.3 से अधिक के पिक्सेल का प्रतिशत **36.26%** है।  NDVI मध्यम मान (median) 0.265 है और कुल वैध पिक्सेलों का 100% NDVI की गणना के लिए उपलब्ध है। NDVI रंग नक्शा `outputs\\ndvi.png` में सेव किया गया है।
+qwen3.5:4b,hi,ndwi_median,True,True,False,3.8,compute_index:ndwi,,NDWI का माध्यिका (median) मान **-0.397** है।
+qwen3.5:4b,hi,water_pct,True,True,False,9.0,scene_info land_cover_summary compute_index:ndwi,,"NDWI के अनुसार क्षेत्र का **0.02%** पानी है।  NDVI (पृष्ठीय जल सूचक) की गणना करने पर, 100% वैध पिक्सेल थे और 0.02% पिक्सेल 0.0 से ऊपर हैं, जो कि पानी के लिए थ्रेशोल्ड है।  सहेजा गया मॉप फाइल: `outputs\\ndwi.png`"
+qwen3.5:4b,hi,cloud,True,True,False,7.6,land_cover_summary scene_info,,"इस दृश्य में **0%** बादल हैं।  Sentinel-2 दृश्य का ID: S2C_MSIL2A_20261003T053651_R005_T43REM_20261003T101308   तारीख: 2026-10-03   क्षेत्रफल: 109.6 वर्ग किमी  दृश्य में बादल का अनुपस्थित होने के कारण, यह एक स्पष्ट और निःशुद्ध दृश्य है।"
+qwen3.5:4b,hi,scl_veg,True,True,False,3.9,land_cover_summary,,"दृश्य वर्गीकरण परत (SCL) के अनुसार, वनस्पति का क्षेत्र **3.04%** है।"
+qwen3.5:4b,hi,scl_bare,True,True,False,7.5,land_cover_summary,,"SCL के अनुसार, वनस्पति-रहित (not vegetated) क्षेत्र **96.95%** है।  व्याख्या: - वनस्पति (vegetation): 3.04% - वनस्पति-रहित (not_vegetated): 96.95% - अश्वेत/छाया (dark_or_shadowed_area): 0.01% - अनिर्धारित (unclassified): 0.0%  कुल बादल: 0%"
+qwen3.5:4b,hi,compare,True,True,False,9.5,scene_info land_cover_summary compute_index:ndvi,,"NDVI (0.3 से अधिक) के अनुसार **अधिक वनस्पति** है।  - **NDVI > 0.3**: 36.26% (मानक NDVI मान 0.282; 36.26% वैध पिक्सेल 0.3 से ऊपर हैं) - **SCL वनस्पति वर्ग**: 3.04%  NDVI > 0.3 अधिक वनस्पति दर्शाता है क्योंकि यह विरल फसलें और झाड़ियाँ भी शामिल करता है, जबकि SCL केवल घने वनस्पति को गिनता है।  **सेव्ड म"

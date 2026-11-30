@@ -1,8 +1,8 @@
 # GeoAgent-Lite
 
-A **local LLM agent** that answers plain-English questions about a Sentinel-2 satellite
-image by deciding which Python analysis tools to run. After a one-time data download,
-everything runs **offline on a laptop GPU** (RTX 4050 Laptop, 6 GB VRAM) via Ollama.
+A **local LLM agent** that answers plain-English (and Hindi) questions about a Sentinel-2
+satellite image by deciding which Python analysis tools to run. After a one-time data
+download, everything runs **offline on a laptop GPU** (RTX 4050 Laptop, 6 GB VRAM) via Ollama.
 
 ```text
 $ python src/agent.py "Is there any water or cloud in this scene?"
@@ -14,12 +14,18 @@ found only 0.02% of pixels above the water threshold across the 109.6 km² area.
 An NDWI colour map has been saved at outputs/ndwi.png.
 ```
 
+```text
+$ python src/agent.py "इस क्षेत्र की चौड़ाई और ऊँचाई कितने किलोमीटर है?"
+  [tool] scene_info({})
+इस Sentinel-2 क्षेत्र की चौड़ाई 9.8 किलोमीटर और ऊँचाई 11.1 किलोमीटर है।
+```
+
 ## How it works
 
 ```mermaid
 flowchart LR
     U[User question] --> A[agent.py loop]
-    A -- messages + tool schemas --> L[Qwen 4B via Ollama]
+    A -- messages + tool schemas --> L[qwen3.5:4b via Ollama]
     L -- tool_calls --> A
     A --> T[tools.py]
     T -- JSON results --> A
@@ -44,6 +50,7 @@ flowchart LR
 | Bands | B03 green, B04 red, B08 NIR (10 m); SCL scene classification (20 m, nearest-resampled to 10 m) |
 | Source | Microsoft Planetary Computer, via STAC (`pystac-client`), reading only the needed window |
 | Reflectance | (DN − 1000) / 10000, because processing baseline ≥ 04.00 adds a +1000 offset |
+| Reproducibility | The scene ID is pinned in `download_scene.py` (set `SCENE_ID = None` to search for a new scene). The expected answers in `eval/` are only valid for this scene. |
 
 ## Tools
 
@@ -73,7 +80,7 @@ dense, clearly green vegetation. NDVI between 0.3 and 0.4 also includes sparse c
 and field margins, which SCL labels "not vegetated". Both are correct; they measure
 different things. The BITS Pilani campus appears as the dense green grid near the centre.
 
-## Evaluation: known failure modes
+## Manual check: v1 → v2 fix
 
 I checked every answer against the raw tool outputs. The first version had two errors:
 
@@ -91,18 +98,24 @@ copying numbers*. This was a small manual test (4 questions), not a benchmark.
 
 ## Evaluation: 3 local models, English vs Hindi
 
-12 factual questions × 2 languages, temperature 0, one run each, RTX 4050 Laptop GPU.
+12 factual questions × 2 languages, temperature 0, RTX 4050 Laptop GPU.
 Graded automatically (`src/evaluate.py`): **tool use** = the right tool and index were called;
-**numbers** = the exact expected values appear in the answer. All 72 answers were then read manually.
+**numbers** = the exact expected values appear in the answer. All answers were also read manually.
 
 | Model | Lang | Tool use | Correct numbers | Both | Avg time |
 |---|---|---|---|---|---|
-| qwen3.5:4b | en | 100% | 100% | 100% | 4.9 s |
+| qwen3.5:4b | en | 100% | 100% | 100% | 4.8 s |
 | qwen3.5:4b | hi | 100% | 100% | 100% | 5.7 s |
 | llama3.2:3b | en | 67% | 67% | 67% | 1.9 s |
 | llama3.2:3b | hi | 92% | 58% | 58% | 1.2 s |
-| phi4-mini | en | 0% | 0% | 0% | 2.5 s |
-| phi4-mini | hi | 0% | 0% | 0% | 1.1 s |
+| phi4-mini | en | 0% | 0% | 0% | 0.9 s |
+| phi4-mini | hi | 0% | 0% | 0% | 1.0 s |
+
+**Repeatability:** the full evaluation was run twice (qwen3.5:4b three times). Pass/fail was
+identical for every question in every run; only the wording of some answers changed.
+Times are from the second run, because the first question of a cold run includes loading the
+model (phi4-mini: 16.4 s for its first question in run 1, which raised its average to 2.5 s).
+Raw results: `eval/results_*.csv`.
 
 **Failure types observed**
 
@@ -121,14 +134,14 @@ Graded automatically (`src/evaluate.py`): **tool use** = the right tool and inde
 2. The most dangerous failure is silent: without tool calls, models still answer confidently
    with invented numbers and file names. The `[tool]` trace is the only way to tell.
 3. Although Ollama lists `tools` as a capability for phi4-mini, it produced no structured
-   tool calls in 24 attempts (Ollama 0.40.19) and fabricated answers instead. This test
-   cannot tell whether the cause is the model or how its tool-call format is parsed.
+   tool calls in 48 attempts across two runs (Ollama 0.40.19) and fabricated answers instead.
+   This test cannot tell whether the cause is the model or how its tool-call format is parsed.
    Advertised tool support should be verified, not assumed.
 4. qwen3.5:4b was the most reliable but ~2.5× slower than llama3.2:3b.
 
-**Caveats:** 12 questions per cell (one question = 8.3 points), a single run, simple lookups
-only, substring-based grading. Differences between languages for llama3.2:3b are within
-the noise of a set this small.
+**Caveats:** 12 questions per cell (one question = 8.3 points), simple lookups only,
+substring-based grading. Repeated runs show the results are stable, not that they generalise:
+differences between languages for llama3.2:3b are within the noise of a set this small.
 
 ## Limitations
 
@@ -141,10 +154,12 @@ the noise of a set this small.
 ## Run it
 
 Requirements: Python 3.12, [Ollama](https://ollama.com), an NVIDIA GPU recommended.
+Tested with Python 3.12.7, Ollama 0.40.19, rasterio 1.5.2 on Windows 11.
 
 ```bash
 python -m venv venv
 venv\Scripts\activate          # Windows
+source venv/bin/activate       # Linux/macOS
 pip install -r requirements.txt
 ollama pull qwen3.5:4b
 
@@ -152,14 +167,23 @@ python src/download_scene.py   # one-time: saves data/scene.tif and data/scene.j
 python src/tools.py            # optional self-test, writes outputs/*.png
 python src/agent.py "How green is this area? Make a vegetation map."
 python src/agent.py            # interactive mode
+
+# evaluation
+ollama pull llama3.2:3b
+ollama pull phi4-mini
+python src/evaluate.py              # all 3 models, writes eval/results_*.csv
+python src/evaluate.py qwen3.5:4b   # one model only
 ```
 
 ## Project structure
 
 ```text
-src/download_scene.py   # finds and downloads one low-cloud scene (STAC + rasterio)
+src/download_scene.py   # downloads the pinned Sentinel-2 scene (STAC + rasterio)
 src/tools.py            # analysis tools the agent can call
 src/agent.py            # agent loop: model <-> tools
+src/evaluate.py         # runs eval/questions.json on several models, writes a CSV
+eval/questions.json     # 12 questions × English/Hindi, expected tools and values
+eval/results_*.csv      # raw results behind the evaluation table
 outputs/                # saved maps
 data/                   # downloaded scene (not committed)
 ```
@@ -167,7 +191,11 @@ data/                   # downloaded scene (not committed)
 ## Built with
 
 Python · rasterio · NumPy · Matplotlib · pystac-client · Microsoft Planetary Computer ·
-Ollama · Qwen 4B
+Ollama · qwen3.5:4b
+
+## License
+
+MIT (see `LICENSE`).
 
 ---
 
