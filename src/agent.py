@@ -64,7 +64,7 @@ def ask(question, model=MODEL, verbose=True, temperature=None, trace=None):
 
 def main():
     if len(sys.argv) > 1:
-        answer, _ = ask(" ".join(sys.argv[1:]))
+        answer, _ = ask(" ".join(sys.argv[1:]), temperature=0)
         print(answer)
         return
     print(f"GeoAgent-Lite ({MODEL}). Ask about the Pilani scene. Type 'exit' to quit.")

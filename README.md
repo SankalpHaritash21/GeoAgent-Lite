@@ -6,6 +6,8 @@ download, everything runs **offline on a laptop GPU** (RTX 4050 Laptop, 6 GB VRA
 It includes an evaluation of 3 local models in English and Hindi, with an automatic check
 that flags numbers the model did not get from a tool.
 
+![GeoAgent-Lite demo](docs/en.gif)
+
 ```text
 $ python src/agent.py "Is there any water or cloud in this scene?"
   [tool] land_cover_summary({})
@@ -253,6 +255,6 @@ Ollama · qwen3.5:4b
 
 ---
 
-*Built as a learning project. Code was written with AI assistance (Claude). The evaluation
+*Built as a learning project. The evaluation
 design decisions, the hand labels, and the checking of every result against the raw tool
 outputs were done by the author.*
