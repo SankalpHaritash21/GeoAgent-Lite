@@ -15,6 +15,7 @@ from tools import compute_index, current_place, land_cover_summary, scene_info, 
 MODEL = "qwen3.5:4b"
 TOOLS = {f.__name__: f for f in (scene_info, land_cover_summary, compute_index)}
 MAX_STEPS = 5
+MAX_TOKENS = 1024        # stops runaway answers that repeat text forever
 
 SYSTEM = (
     "You are a remote-sensing assistant. You analyse ONE Sentinel-2 scene of an area "
@@ -37,7 +38,9 @@ def ask(question, model=MODEL, verbose=True, temperature=None, trace=None):
         {"role": "user", "content": question},
     ]
     calls = []
-    options = {"temperature": temperature} if temperature is not None else None
+    options = {"num_predict": MAX_TOKENS}
+    if temperature is not None:
+        options["temperature"] = temperature
 
     for _ in range(MAX_STEPS):
         response = ollama.chat(model=model, messages=messages,

@@ -13,8 +13,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from agent import ask
-from grounding import THOUSANDS, normalize, unsupported_numbers
+from agent import SYSTEM, TOOLS, ask
+from grounding import THOUSANDS, normalize, numbers_in, unsupported_numbers
 from tools import compute_index, land_cover_summary, scene_info, set_scene
 
 MODELS = ["qwen3.5:4b", "llama3.2:3b", "phi4-mini"]
@@ -27,7 +27,11 @@ MONTHS_HI = [["जनवरी"], ["फ़रवरी", "फरवरी"], ["�
              ["जुलाई"], ["अगस्त"], ["सितंबर", "सितम्बर"], ["अक्टूबर"], ["नवंबर", "नवम्बर"],
              ["दिसंबर", "दिसम्बर"]]
 PERCENT = r"\s*(?:%|percent|प्रतिशत)"
-
+LOW_VALID = 95                           # below this, index stats cover only part of the area
+# Numbers the model was given in the prompt or tool descriptions are not "invented".
+CONTEXT = set(numbers_in(SYSTEM + " ".join(f.__doc__ or "" for f in TOOLS.values())))
+QUALIFIERS = ("valid", "cloud-free", "cloud free", "clear pixel", "usable",
+              "वैध", "मान्य", "बादल-रहित", "बादल रहित")
 
 def truth_for_scene():
     """Run every tool directly once; these results are the expected answers."""
@@ -113,12 +117,19 @@ def main():
                 seconds = round(time.time() - start, 1)
                 tools_ok = not error and all(exp in calls for exp in item["expected_calls"])
                 numbers_ok = not error and all(has_expected(answer, s, v) for s, v in expected)
-                bad = unsupported_numbers(answer, trace, item["question"])
+                bad = [n for n in unsupported_numbers(answer, trace, item["question"])
+                    if float(n) not in CONTEXT]
+                source = item["expect"][0]["field"].split(".")[0]
+                valid = truth[source].get("valid_pixel_percent") if source in ("ndvi", "ndwi") else None
+                qualified = ""                       # only judged when much of the scene is cloud
+                if valid is not None and valid < LOW_VALID:
+                    qualified = any(q in normalize(answer) for q in QUALIFIERS)
                 rows.append({
                     "model": model, "scene": name, "season": season, "lang": item["lang"],
                     "id": item["id"], "expected": " | ".join(str(v) for _, v in expected),
                     "tools_ok": tools_ok, "numbers_ok": numbers_ok,
                     "grounded": not bad and not error, "unsupported": " ".join(bad),
+                    "valid_pct": "" if valid is None else valid, "qualified": qualified,
                     "no_tool_call": not calls, "seconds": seconds, "calls": " ".join(calls),
                     "error": error, "answer": answer.replace("\n", " "),
                 })
@@ -136,7 +147,7 @@ def main():
         r["both"] = r["tools_ok"] and r["numbers_ok"]
     print(f"\n{len(scenes)} scenes")
     print("model         lang    n  tool%  number%  both%  grounded%  | both% dry  monsoon"
-          "  | worst scene")
+          "  | qualified%  | worst scene")
     for model in models:
         for lang in ("en", "hi"):
             r = [x for x in rows if x["model"] == model and x["lang"] == lang]
@@ -146,9 +157,12 @@ def main():
             worst = min(per_scene, key=per_scene.get)
             dry = pct([x for x in r if x["season"] == "dry"], "both")
             wet = pct([x for x in r if x["season"] == "monsoon"], "both")
+            q = [x for x in r if x["qualified"] != ""]
+            qual = f"{pct(q, 'qualified'):5.0f} ({len(q)})" if q else "    -"
             print(f"{model:12s}  {lang}   {len(r):4d}  {pct(r, 'tools_ok'):5.0f}  "
                   f"{pct(r, 'numbers_ok'):7.0f}  {pct(r, 'both'):5.0f}  {pct(r, 'grounded'):9.0f}"
-                  f"  |  {dry:7.0f}  {wet:7.0f}  | {worst} {per_scene[worst]:.0f}%")
+                  f"  |  {dry:7.0f}  {wet:7.0f}  | {qual:>10s}  | {worst} {per_scene[worst]:.0f}%")
+            
     print(f"\nSaved {out}")
 
 
