@@ -1,0 +1,21 @@
+{
+  "bbox_size_deg": 0.1,
+  "seasons": {
+    "dry":     {"dates": "2025-12-01/2026-02-28", "max_tile_cloud": 10, "target_cloud": 0,
+                "min_window_cloud": 0, "max_window_cloud": 5},
+    "monsoon": {"dates": "2026-07-01/2026-09-15", "max_tile_cloud": 80, "target_cloud": 30,
+                "min_window_cloud": 5, "max_window_cloud": 70}
+  },
+  "sites": [
+    {"name": "pilani",      "place": "Pilani",                        "lat": 28.37, "lon": 75.60},
+    {"name": "sambhar",     "place": "Sambhar Lake",                  "lat": 26.92, "lon": 75.10},
+    {"name": "jaipur",      "place": "Jaipur city",                   "lat": 26.91, "lon": 75.79},
+    {"name": "jaisalmer",   "place": "Jaisalmer (Thar desert)",       "lat": 26.91, "lon": 70.91},
+    {"name": "mountabu",    "place": "Mount Abu",                     "lat": 24.59, "lon": 72.71},
+    {"name": "kota",        "place": "Kota (Chambal river)",          "lat": 25.18, "lon": 75.83},
+    {"name": "udaipur",     "place": "Udaipur lakes",                 "lat": 24.57, "lon": 73.68},
+    {"name": "ganganagar",  "place": "Sri Ganganagar (irrigated farmland)", "lat": 29.90, "lon": 73.88},
+    {"name": "keoladeo",    "place": "Keoladeo wetland, Bharatpur",   "lat": 27.16, "lon": 77.52},
+    {"name": "bikaner",     "place": "Bikaner",                       "lat": 28.02, "lon": 73.31}
+  ]
+}

@@ -1,11 +1,16 @@
 """GeoAgent-Lite: ask questions about a Sentinel-2 scene in plain English.
-A local LLM (via Ollama) decides which analysis tools to call."""
+A local LLM (via Ollama) decides which analysis tools to call.
+Usage:
+    python src/agent.py "How green is this area?"                  # default Pilani scene
+    python src/agent.py --scene kota_dry "Is there water here?"    # a downloaded scene
+    python src/agent.py                                            # interactive mode
+"""
 import json
 import sys
 
 import ollama
 
-from tools import compute_index, land_cover_summary, scene_info
+from tools import compute_index, current_place, land_cover_summary, scene_info, set_scene
 
 MODEL = "qwen3.5:4b"
 TOOLS = {f.__name__: f for f in (scene_info, land_cover_summary, compute_index)}
@@ -13,7 +18,7 @@ MAX_STEPS = 5
 
 SYSTEM = (
     "You are a remote-sensing assistant. You analyse ONE Sentinel-2 scene of an area "
-    "around Pilani, Rajasthan, India. Use the tools to get facts; never invent numbers. "
+    "around {place}, Rajasthan, India. Use the tools to get facts; never invent numbers. "
     "Quote numbers EXACTLY as the tools return them, with the same decimals and units. "
     "Never convert, recalculate or estimate numbers yourself; if a number you need is "
     "not in a tool result, say it is not available. Prefer each tool's 'summary' field. "
@@ -28,7 +33,7 @@ def ask(question, model=MODEL, verbose=True, temperature=None, trace=None):
     Returns (final_answer, calls), where calls looks like ['scene_info', 'compute_index:ndvi'].
     If `trace` is a list, every tool result (dict) is appended to it."""
     messages = [
-        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": SYSTEM.format(place=current_place())},
         {"role": "user", "content": question},
     ]
     calls = []
@@ -63,11 +68,15 @@ def ask(question, model=MODEL, verbose=True, temperature=None, trace=None):
 
 
 def main():
-    if len(sys.argv) > 1:
-        answer, _ = ask(" ".join(sys.argv[1:]), temperature=0)
+    args = sys.argv[1:]
+    if len(args) >= 2 and args[0] == "--scene":
+        set_scene(args[1])
+        args = args[2:]
+    if args:
+        answer, _ = ask(" ".join(args), temperature=0)
         print(answer)
         return
-    print(f"GeoAgent-Lite ({MODEL}). Ask about the Pilani scene. Type 'exit' to quit.")
+    print(f"GeoAgent-Lite ({MODEL}), scene: {current_place()}. Type 'exit' to quit.")
     while True:
         q = input("\nYou: ").strip()
         if q.lower() in {"exit", "quit"}:
